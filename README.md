@@ -9,7 +9,8 @@ monitoring platform.
 - **Analyze the workload:** see which instances are under pressure, and what is causing it
 - **Troubleshoot performance:** find the root cause of a slowdown, in real time or in the past, and get concrete
   fixes
-- **Check database health:** spot maintenance, configuration and capacity problems
+- **Tune SQL queries:** find the most expensive queries, understand their execution plans and improve them
+- **Check database health:** spot maintenance, configuration, replication and server capacity problems
 - **Write reports:** generate PDF or HTML performance reports to share
 
 **Try it now.** The plugin connects to a public demo with 25 monitored PostgreSQL instances and recurring
