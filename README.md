@@ -7,7 +7,8 @@ monitoring platform.
 **What Claude can do with it**
 
 - **Analyze the workload:** see which instances are under pressure, and what is causing it
-- **Troubleshoot performance:** find the root cause of a slowdown, live or in the past, and get concrete fixes
+- **Troubleshoot performance:** find the root cause of a slowdown, in real time or in the past, and get concrete
+  fixes
 - **Check database health:** spot maintenance, configuration and capacity problems
 - **Write reports:** generate PDF or HTML performance reports to share
 
