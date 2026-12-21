@@ -113,8 +113,8 @@ scripts/sync_skill.sh v2026-12-21T1015Z    # a given release
 claude plugin validate .
 ```
 
-`plugin.json` has no `version` on purpose: each commit pushed here is then a new version for users.
-With a fixed `version`, they would receive nothing until it is changed.
+Raise `version` in `.claude-plugin/plugin.json` with every release: users receive an update only when this
+number changes.
 
 ## License
 
