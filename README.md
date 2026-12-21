@@ -13,20 +13,29 @@ monitoring platform.
 - **Check database health:** spot maintenance, configuration, replication and server capacity problems
 - **Write reports:** generate PDF or HTML performance reports to share
 
-**Try it now.** The plugin connects to a public demo with 25 monitored PostgreSQL instances and recurring
-incidents to investigate. You don't need an account or a password. The demo is shared, its monitoring data is
-read-only, and it contains synthetic data only.
+## See it now, no account needed
 
-**Use it on your own databases.** [Connect your Datasentinel platform](#connect-your-own-platform), and Claude
-uses it by default. Claude receives only the data it reads to answer you.
+The plugin connects to a public demo: 25 monitored PostgreSQL instances with recurring incidents to
+investigate. Ask Claude what is wrong, who caused it and how to fix it. The demo is shared, its monitoring data
+is read-only, and it contains synthetic data only.
 
-## Try asking
+Try asking:
 
 - *"Which instance is under the most pressure right now, and why?"*
 - *"What were the slowest queries on pg-sales-0616 today? Explain the worst plan."*
 - *"What was blocked on pg-sales-0616 yesterday between 08:00 and 11:00? Who was the root blocker?"*
 - *"Which tables on pg-crm-2031 need vacuuming?"*
 - *"Generate a full performance report for pg-sales-0616, yesterday from 08:00 to 11:00."*
+
+## Then try it on your own databases
+
+The demo shows what Claude finds on our databases. The trial shows what it finds on yours.
+
+**[Start your free 60-day trial](https://www.datasentinel.io/contact)**
+
+Datasentinel runs on-premises or in your cloud, so your metrics and query texts are stored in your network.
+[Connect your platform](#connect-your-own-platform), and the same plugin works on your databases. Claude
+receives only the data it reads to answer you.
 
 ## Install in Claude Code
 
@@ -58,8 +67,7 @@ installed alone; with the plugin, the command is `/datasentinel:datasentinel`.
 
 ## Connect your own platform
 
-Datasentinel runs on-premises or in your cloud: your metrics and query texts are stored in your network. If you
-don't have a platform yet, start a free 60-day trial at [datasentinel.io](https://www.datasentinel.io).
+If you don't have a platform yet, [start a free 60-day trial](https://www.datasentinel.io/contact).
 
 ```bash
 claude mcp add --transport http --scope user datasentinel-<label> https://<your-datasentinel-host>/mcp

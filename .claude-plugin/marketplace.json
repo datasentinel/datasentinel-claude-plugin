@@ -8,7 +8,7 @@
     {
       "name": "datasentinel",
       "source": "./",
-      "description": "Find out why a PostgreSQL database is slow, and what to fix. Claude analyzes workload, performance and health on Datasentinel's public demo (no account needed) or on your own Datasentinel platform."
+      "description": "Find out why your PostgreSQL databases are slow, and what to fix. Explore 25 monitored instances on Datasentinel's public demo, no account needed, then use Claude on your own databases with a free 60-day trial."
     }
   ]
 }
