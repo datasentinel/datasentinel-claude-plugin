@@ -2,7 +2,7 @@
   "name": "datasentinel",
   "displayName": "Datasentinel",
   "version": "1.0.0",
-  "description": "Investigate PostgreSQL performance with Claude on Datasentinel's public demo: 25 monitored instances, no account needed. Then connect your own Datasentinel platform.",
+  "description": "Find out why a PostgreSQL database is slow, and what to fix. Claude analyzes workload, performance and health on Datasentinel's public demo (no account needed) or on your own Datasentinel platform.",
   "author": {
     "name": "Datasentinel",
     "url": "https://www.datasentinel.io"

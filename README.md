@@ -1,11 +1,22 @@
 # Datasentinel plugin for Claude
 
-Datasentinel is a PostgreSQL observability and performance monitoring platform. DBAs and platform teams
-use it to find out why a database is slow, and to fix it.
+Ask why a PostgreSQL database is slow, and get an answer based on its monitoring data. This plugin gives
+Claude the method of a senior DBA and access to Datasentinel, a PostgreSQL observability and performance
+monitoring platform.
 
-This plugin connects Claude to Datasentinel's public demo: 25 monitored PostgreSQL instances running CRM,
-sales and monitoring workloads, with recurring incidents to investigate. No account or password needed:
-connect and start asking.
+**What Claude can do with it**
+
+- **Analyze the workload:** see which instances are under pressure, and what is causing it
+- **Troubleshoot performance:** find the root cause of a slowdown, live or in the past, and get concrete fixes
+- **Check database health:** spot maintenance, configuration and capacity problems
+- **Write reports:** generate PDF or HTML performance reports to share
+
+**Try it now.** The plugin connects to a public demo with 25 monitored PostgreSQL instances and recurring
+incidents to investigate. You don't need an account or a password. The demo is shared, its monitoring data is
+read-only, and it contains synthetic data only.
+
+**Use it on your own databases.** [Connect your Datasentinel platform](#connect-your-own-platform), and Claude
+uses it by default. Claude receives only the data it reads to answer you.
 
 ## Try asking
 
@@ -14,16 +25,6 @@ connect and start asking.
 - *"What was blocked on pg-sales-0616 yesterday between 08:00 and 11:00? Who was the root blocker?"*
 - *"Which tables on pg-crm-2031 need vacuuming?"*
 - *"Generate a full performance report for pg-sales-0616, yesterday from 08:00 to 11:00."*
-
-The included Datasentinel skill teaches Claude how a senior DBA investigates: where to look first, how to
-read execution plans and wait events, and how to turn monitoring data into concrete fixes.
-
-**The demo is read-only and shared.** Its servers belong to Datasentinel and run generated workloads. The
-included connection reaches only the demo, never your databases.
-
-**Use it on your own PostgreSQL.** Datasentinel runs on-premises or in your cloud: your metrics and query
-texts are stored in your network, and Claude receives only what it reads to answer you. Start a free 60-day
-trial at [datasentinel.io](https://www.datasentinel.io), then [connect your platform](#connect-your-own-platform).
 
 ## Install in Claude Code
 
@@ -55,6 +56,9 @@ installed alone; with the plugin, the command is `/datasentinel:datasentinel`.
 
 ## Connect your own platform
 
+Datasentinel runs on-premises or in your cloud: your metrics and query texts are stored in your network. If you
+don't have a platform yet, start a free 60-day trial at [datasentinel.io](https://www.datasentinel.io).
+
 ```bash
 claude mcp add --transport http --scope user datasentinel-<label> https://<your-datasentinel-host>/mcp
 ```
@@ -82,7 +86,10 @@ Restart Claude Code afterwards. To keep the plugin installed but turned off, run
 ## Privacy and support
 
 The plugin adds one connection, to `demo.datasentinel.io`. Claude sends it the parameters of each request,
-such as an instance name, a time period or a query to explain, and receives monitoring data in return.
+such as an instance name, a time period or a query to explain, and receives monitoring data in return. This
+connection reaches only the demo, never your databases.
+
+HTML reports are saved on your computer and load the Chart.js library from `cdn.jsdelivr.net` when you open them.
 
 - [Privacy policy](https://www.datasentinel.io/privacy-policy)
 - Support: [contact page](https://www.datasentinel.io/contact) or contact@datasentinel.io
