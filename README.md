@@ -31,7 +31,7 @@ Try asking:
 
 The demo shows what Claude finds on our databases. The trial shows what it finds on yours.
 
-**[Start your free 60-day trial](https://www.datasentinel.io/contact)**
+**[Start your free 60-day trial](https://www.datasentinel.io/contact?utm_source=claude-plugin)**
 
 Datasentinel runs on-premises or in your cloud, so your metrics and query texts are stored in your network.
 [Connect your platform](#connect-your-own-platform), and the same plugin works on your databases. Claude
@@ -67,7 +67,7 @@ installed alone; with the plugin, the command is `/datasentinel:datasentinel`.
 
 ## Connect your own platform
 
-If you don't have a platform yet, [start a free 60-day trial](https://www.datasentinel.io/contact).
+If you don't have a platform yet, [start a free 60-day trial](https://www.datasentinel.io/contact?utm_source=claude-plugin).
 
 ```bash
 claude mcp add --transport http --scope user datasentinel-<label> https://<your-datasentinel-host>/mcp
