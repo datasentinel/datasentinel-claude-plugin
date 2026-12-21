@@ -1,0 +1,16 @@
+{
+  "name": "datasentinel",
+  "displayName": "Datasentinel",
+  "description": "Investigate PostgreSQL performance with Claude on Datasentinel's public demo: 25 monitored instances, no account needed. Then connect your own Datasentinel platform.",
+  "author": {
+    "name": "Datasentinel",
+    "url": "https://www.datasentinel.io"
+  },
+  "homepage": "https://www.datasentinel.io",
+  "privacyPolicyUrl": "https://www.datasentinel.io/privacy-policy",
+  "supportUrl": "https://www.datasentinel.io/contact",
+  "repository": "https://github.com/datasentinel/datasentinel-claude-plugin",
+  "license": "Apache-2.0",
+  "keywords": ["postgresql", "monitoring", "performance", "database", "datasentinel","postgres","database monitoring","observability","database observability"],
+  "categories": ["Database", "Monitoring","Observability"]
+}

@@ -1,0 +1,1003 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{{REPORT_TITLE}}</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      /* Light theme (default) */
+      --bg: #f8fafc;
+      --panel: #ffffff;
+      --panel-2: #f1f5f9;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --accent: #0284c7;
+      --accent-2: #0891b2;
+      --ok: #16a34a;
+      --warn: #d97706;
+      --crit: #dc2626;
+      /* Categorical wait-class palette — keyed by wait class, not severity.
+         See SKILL.md "Design rules → 4a". CPU green · I/O blue · locks red. */
+      --wait-cpu: #16a34a;
+      --wait-io: #2563eb;
+      --wait-lock: #dc2626;
+      --wait-ipc: #7c3aed;
+      --wait-client: #64748b;
+      --wait-other: #d97706;
+      --chart-fill-alpha: 0.18;
+    }
+    :root[data-theme="dark"] {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --panel-2: #273449;
+      --border: #334155;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #22d3ee;
+      --ok: #4ade80;
+      --warn: #fbbf24;
+      --crit: #f87171;
+      /* Categorical wait-class palette (dark theme) — lighter for contrast. */
+      --wait-cpu: #4ade80;
+      --wait-io: #60a5fa;
+      --wait-lock: #f87171;
+      --wait-ipc: #a78bfa;
+      --wait-client: #94a3b8;
+      --wait-other: #fbbf24;
+      --chart-fill-alpha: 0.15;
+    }
+    html, body {
+      transition: background-color 0.2s, color 0.2s;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 24px;
+    }
+    header.banner {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px 24px;
+      margin-bottom: 20px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    header.banner .banner-text { flex: 1; min-width: 0; }
+    header.banner h1 {
+      margin: 0 0 6px 0;
+      font-size: 20px;
+      font-weight: 600;
+    }
+    header.banner .meta {
+      color: var(--muted);
+      font-size: 13px;
+    }
+    header.banner .meta span { margin-right: 16px; }
+    header.banner .meta span strong { color: var(--text); }
+
+    .theme-toggle {
+      flex-shrink: 0;
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 14px;
+      font-family: inherit;
+      cursor: pointer;
+      transition: background-color 0.15s, border-color 0.15s;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .theme-toggle:hover {
+      background: var(--border);
+    }
+    .theme-toggle .icon {
+      font-size: 15px;
+      line-height: 1;
+    }
+
+    nav.tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 20px;
+    }
+    nav.tabs button {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      padding: 10px 16px;
+      font-size: 14px;
+      font-family: inherit;
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      transition: color 0.15s, border-color 0.15s;
+    }
+    nav.tabs button:hover { color: var(--text); }
+    nav.tabs button.active {
+      color: var(--accent);
+      border-bottom-color: var(--accent);
+    }
+
+    .tab-panel {
+      display: none;
+    }
+    .tab-panel.active {
+      display: block;
+      animation: fadeIn 0.2s ease-in;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 16px;
+    }
+    .card h2 {
+      margin: 0 0 4px 0;
+      font-size: 16px;
+      font-weight: 600;
+    }
+    .card .subtitle {
+      color: var(--muted);
+      font-size: 13px;
+      margin-bottom: 14px;
+    }
+    .chart-wrap {
+      position: relative;
+      height: 320px;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .kpi {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+    }
+    .kpi .label {
+      color: var(--muted);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .kpi .value {
+      font-size: 22px;
+      font-weight: 600;
+      margin-top: 4px;
+    }
+    .kpi .value.ok { color: var(--ok); }
+    .kpi .value.warn { color: var(--warn); }
+    .kpi .value.crit { color: var(--crit); }
+
+    table.data {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    table.data th, table.data td {
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    table.data th {
+      color: var(--muted);
+      font-weight: 500;
+      text-transform: uppercase;
+      font-size: 11px;
+      letter-spacing: 0.04em;
+    }
+    table.data td.sql {
+      font-family: "SF Mono", Consolas, monospace;
+      color: var(--accent-2);
+      max-width: 520px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    /* A query cell that carries an expandable full statement (a
+       <details class="sql-full"> block) must not clip its own content —
+       mark it class="sql expandable" and the truncation moves to the
+       inner <span class="snippet">. */
+    table.data td.sql.expandable {
+      white-space: normal;
+      overflow: visible;
+      text-overflow: clip;
+    }
+    table.data td.sql.expandable > .snippet {
+      display: block;
+      max-width: 520px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    /* Verbatim SQL and execution-plan text. The report shows the statement and
+       the plan in full whenever they fit — the rule lives in
+       references/communication-style-core.md "Showing the query and the plan".
+       Plan text is whitespace-significant (the node tree is drawn with spaces
+       and arrows), so pre-wrap is deliberate: never re-wrap or re-indent it.
+       Long lines scroll horizontally inside the block instead of stretching
+       the card. */
+    pre.code-block {
+      margin: 0;
+      padding: 14px 16px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--accent-2);
+      border-radius: 8px;
+      font-family: "SF Mono", Consolas, monospace;
+      font-size: 12.5px;
+      line-height: 1.55;
+      color: var(--text);
+      white-space: pre;
+      overflow-x: auto;
+      max-height: 460px;
+      overflow-y: auto;
+      tab-size: 2;
+    }
+    /* Plan text keeps a neutral rail so a query block and a plan block sitting
+       in the same tab are visually distinguishable at a glance. */
+    pre.code-block.plan { border-left-color: var(--muted); }
+    /* The one-line plain-language reading that goes under a block. Mandatory
+       for PLAIN reports, optional (and usually redundant) for TECHNICAL. */
+    .code-gloss {
+      margin: 8px 0 0 0;
+      color: var(--muted);
+      font-size: 13px;
+    }
+    /* Announced excerpt marker — used when a statement or plan exceeds the
+       length gate and only its relevant part is shown. Never trim silently. */
+    .code-excerpt-note {
+      margin: 0 0 8px 0;
+      color: var(--warn);
+      font-size: 12.5px;
+    }
+    /* In-table full statement: the row keeps its ~80-char snippet, and the
+       reader can expand the complete text without leaving the table. */
+    details.sql-full { margin-top: 6px; }
+    details.sql-full > summary {
+      cursor: pointer;
+      color: var(--accent);
+      font-size: 12px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    details.sql-full > summary:hover { text-decoration: underline; }
+    details.sql-full[open] > summary { margin-bottom: 8px; }
+    details.sql-full pre.code-block { max-height: 320px; }
+
+    .prose p { color: var(--text); margin: 0 0 10px 0; }
+    .prose .muted { color: var(--muted); }
+
+    /* Expected-gain callout closing a PLAIN finding card. Deliberately the
+       loudest element in the card: it is what decides which finding to act on
+       first. See assets/README.md "Finding titles". */
+    .finding-gain {
+      margin: 14px 0 0 0;
+      padding: 12px 14px;
+      background: var(--panel-2);
+      border-left: 4px solid var(--accent);
+      border-radius: 0 8px 8px 0;
+      color: var(--text);
+    }
+    .finding-gain-label {
+      font-weight: 600;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--accent);
+      margin-bottom: 4px;
+    }
+    .finding-gain strong { color: var(--text); }
+
+    /* Priority-ordered recommendation list. Numbered by CSS so items
+       renumber automatically if the generator reorders them. Each <li>
+       gets a subtle left border tinted with the accent color. */
+    ol.recommendations {
+      list-style: none;
+      counter-reset: rec;
+      padding: 0;
+      margin: 0;
+    }
+    ol.recommendations > li {
+      counter-increment: rec;
+      position: relative;
+      padding: 14px 16px 14px 52px;
+      margin-bottom: 10px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--accent);
+      border-radius: 8px;
+    }
+    ol.recommendations > li::before {
+      content: counter(rec);
+      position: absolute;
+      left: 14px;
+      top: 14px;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: var(--panel);
+      font-weight: 600;
+      font-size: 13px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    ol.recommendations > li strong {
+      display: block;
+      margin-bottom: 4px;
+      color: var(--text);
+    }
+    ol.recommendations > li .gain {
+      display: block;
+      margin-top: 6px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+    ol.recommendations > li code {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 1px 5px;
+      font-family: "SF Mono", Consolas, monospace;
+      font-size: 12.5px;
+    }
+
+    footer {
+      margin-top: 32px;
+      color: var(--muted);
+      font-size: 12px;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+
+    <!-- Banner: replace the values at generation time -->
+    <header class="banner">
+      <div class="banner-text">
+        <h1>{{REPORT_TITLE}}</h1>
+        <div class="meta">
+          <span><strong>{{SCOPE_LABEL}}:</strong> {{SCOPE}}</span>
+          <span><strong>Window:</strong> {{WINDOW}}</span>
+          <span><strong>Style:</strong> {{PROFILE}}</span>
+        </div>
+      </div>
+      <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Toggle theme" title="Toggle light/dark theme">
+        <span class="icon" id="theme-toggle-icon">🌙</span>
+        <span id="theme-toggle-label">Dark</span>
+      </button>
+    </header>
+
+    <!-- Tabs.
+         FIXED tabs: "Overview" (first) and the recommendations tab (last).
+         CUSTOM tabs go between them, added by the generator based on what the
+         analysis produced — e.g. "Top queries", "Blocking", "System", "Query
+         detail", "Tables", "Live sessions", "PostgreSQL health", etc.
+         Each button's data-target must match a .tab-panel id below.
+         The last tab's label should be "What to do" OR "Recommendations" —
+         pick whichever fits the analysis (a real-time snapshot leans toward
+         "What to do"; a full post-mortem report leans toward "Recommendations"). -->
+    <nav class="tabs" id="tabs">
+      <button class="active" data-target="overview">Overview</button>
+      <!-- CUSTOM_TABS_START -->
+      <!-- Generator inserts <button data-target="…">…</button> entries here,
+           one per section that has data worth a dedicated tab. Typical slots:
+             <button data-target="top-queries">Top queries</button>
+             <button data-target="blocking">Blocking</button>
+             <button data-target="system">System</button>
+             <button data-target="query-detail">Query detail</button>
+           Keep it tight — 1–4 custom tabs is the sweet spot. If content is
+           small, leave it in Overview instead of spinning up a tab for it. -->
+      <!-- CUSTOM_TABS_END -->
+      <button data-target="recommendations">{{RECOMMENDATIONS_TAB_LABEL}}</button>
+    </nav>
+
+    <!-- Overview: the at-a-glance page — KPIs, workload charts, and the
+         one-paragraph summary. This is the landing tab, so everything the
+         reader needs to grasp the situation in 10 seconds goes here. -->
+    <section class="tab-panel active" id="overview">
+      <!-- Key-point metric cards. Generator fills in 2–6 cards depending on
+           what matters most for this analysis. The {{KPI_*}} placeholders
+           below are a workload-analysis default — for other analysis types
+           (real-time, query detail, system-only), replace the whole kpi-grid
+           block with cards that match the active analysis. -->
+      <div class="kpi-grid">
+        <div class="kpi"><div class="label">Avg active sessions</div><div class="value">{{AAS_AVG}}</div></div>
+        <div class="kpi"><div class="label">Peak active sessions</div><div class="value warn">{{AAS_PEAK}}</div></div>
+        <div class="kpi"><div class="label">Top wait</div><div class="value">{{TOP_WAIT}}</div></div>
+        <div class="kpi"><div class="label">Blocking scenarios</div><div class="value">{{BLOCKING_COUNT}}</div></div>
+      </div>
+
+      <!-- Workload summary prose. One tight paragraph (3–6 sentences) that
+           ties the KPIs and the charts together and names the pressure shape
+           in plain language. It sits directly under the metric cards and
+           **above** the charts — that placement is deliberate for this tab: the
+           reader gets the verdict in one paragraph, then the charts that
+           evidence it, then decides which custom tab to open next. -->
+      <div class="card prose">
+        <h2>Workload summary</h2>
+        <p>{{SUMMARY_PROSE}}</p>
+      </div>
+
+      <!-- Workload charts — they follow the summary and evidence it, and
+           they set the overall shape of the window. Drop either card if the
+           chart data isn't available for this analysis (renderer is already
+           defensive about missing CHART_DATA keys, so the canvas simply stays
+           empty — but don't leave an empty card visible; remove its wrapper). -->
+      <div class="card">
+        <h2>Active sessions over time</h2>
+        <div class="subtitle">Average active sessions sampled across the window.</div>
+        <div class="chart-wrap"><canvas id="chart-aas"></canvas></div>
+      </div>
+      <div class="card">
+        <h2>Top wait events</h2>
+        <div class="subtitle">Share of total session load per wait category.</div>
+        <div class="chart-wrap"><canvas id="chart-waits"></canvas></div>
+      </div>
+    </section>
+
+    <!-- CUSTOM_PANELS_START
+         Generator inserts one <section class="tab-panel" id="…"> per custom
+         tab declared in the nav above. Use existing card / chart / table
+         patterns — see the generator notes in assets/README.md for the
+         common layouts (Top queries, Blocking, System, Query detail). Each
+         panel's id MUST match its nav button's data-target. -->
+
+    <!-- Example — Top queries panel (remove if this analysis doesn't produce
+         ranked queries; keep and fill otherwise). The chart-top-queries
+         canvas id is reserved for this use.
+    <section class="tab-panel" id="top-queries">
+      <div class="card">
+        <h2>Top queries by session load</h2>
+        <div class="subtitle">Ranked by {{TOP_QUERIES_BY}}.</div>
+        <div class="chart-wrap"><canvas id="chart-top-queries"></canvas></div>
+      </div>
+      <div class="card">
+        <h2>Detail</h2>
+        <table class="data">
+          <thead>
+            <tr><th>Rank</th><th>Query</th><th>{{TOP_QUERIES_BY}}</th><th>Dominant wait</th></tr>
+          </thead>
+          <tbody id="tbody-top-queries">
+            Rows injected by the generator. The Query cell keeps its ~80 char
+            snippet AND carries the full statement in an expandable block, so
+            the reader can read the real SQL without leaving the table:
+
+            <tr>
+              <td>1</td>
+              <td class="sql expandable">
+                <span class="snippet">SELECT o.id, o.customer_id FROM orders o WHERE o.status = $1 …</span>
+                <details class="sql-full">
+                  <summary>Show full statement</summary>
+                  <pre class="code-block">SELECT o.id, o.customer_id, o.total_amount
+  FROM orders o
+ WHERE o.status = $1
+   AND o.created_at &gt;= $2
+ ORDER BY o.created_at DESC
+ LIMIT $3</pre>
+                </details>
+              </td>
+              <td>12.4%</td>
+              <td>Disk reads</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+    -->
+
+    <!-- Example — Query detail panel. Use for a single query drill-down, or
+         alongside a Top queries tab when one statement carries the analysis.
+         This panel is where the verbatim statement and its execution plan
+         live: showing them is mandatory whenever they fit the length gate in
+         references/communication-style-core.md "Showing the query and the
+         plan" — a plan the reader cannot see is a claim they cannot check.
+         HTML escape the text before injecting it (&lt; &gt; &amp;), and keep
+         the whitespace exactly as the platform returned it.
+    <section class="tab-panel" id="query-detail">
+      <div class="kpi-grid">
+        <div class="kpi"><div class="label">Calls</div><div class="value">11,840</div></div>
+        <div class="kpi"><div class="label">Mean time</div><div class="value warn">38 ms</div></div>
+        <div class="kpi"><div class="label">Share of load</div><div class="value">12%</div></div>
+        <div class="kpi"><div class="label">Dominant wait</div><div class="value">Disk reads</div></div>
+      </div>
+      <div class="card">
+        <h2>The statement</h2>
+        <!-- The subtitle and the plan subtitle below follow provenance — this example is
+             the captured case. A pasted statement run bare reads "The statement as
+             pasted, with its literal values; any EXPLAIN wrapper removed." and its plan
+             "Live plan of the pasted statement"; a paste carrying $n bind markers reads
+             "The statement as pasted, with its bind markers; any EXPLAIN wrapper
+             removed."; a generic plan's heading is "Generic plan the planner would
+             choose now" whatever its statement's subtitle. Caption table in
+             assets/README.md → The statement and the plan. -->
+        <div class="subtitle">Exactly as captured. Parameter placeholders are the platform's.</div>
+        <pre class="code-block">SELECT o.id, o.customer_id, o.total_amount
+  FROM orders o
+ WHERE o.status = $1
+   AND o.created_at &gt;= $2
+ ORDER BY o.created_at DESC
+ LIMIT $3</pre>
+        <p class="code-gloss">Reads recent orders in one status, newest first.</p>
+      </div>
+      <div class="card">
+        <h2>Execution plan</h2>
+        <div class="subtitle">The plan captured while the query ran in this window.</div>
+        <pre class="code-block plan">Limit  (cost=48213.77..48213.80 rows=1 width=52) (actual rows=50 loops=1)
+  -&gt;  Sort  (cost=48213.77..48213.80 rows=1 width=52) (actual rows=50 loops=1)
+        Sort Key: o.created_at DESC
+        -&gt;  Seq Scan on orders o  (cost=0.00..48213.76 rows=1 width=52) (actual rows=90142 loops=1)
+              Filter: ((status = 'pending') AND (created_at &gt;= $2))
+              Rows Removed by Filter: 3812004</pre>
+        <p class="code-gloss">The Seq Scan line is the database reading all 3.9 M rows of orders one at a time; that is where the time goes.</p>
+      </div>
+      <div class="card prose">
+        <h2>Reading</h2>
+        <p>Prose or a findings card, per the active profile.</p>
+      </div>
+    </section>
+    -->
+
+    <!-- Example — Blocking panel (include ONLY when blocking was actually
+         detected; otherwise mention "no blocking" in the Overview summary
+         prose and leave this tab out entirely).
+    <section class="tab-panel" id="blocking">
+      <div class="card prose">
+        <h2>Blocking scenarios</h2>
+        <p>{{BLOCKING_PROSE}}</p>
+      </div>
+      <div class="card">
+        <table class="data">
+          <thead>
+            <tr><th>Holder</th><th>Waiter(s)</th><th>Wait time</th></tr>
+          </thead>
+          <tbody id="tbody-blocking">
+            Rows injected by the generator.
+          </tbody>
+        </table>
+      </div>
+    </section>
+    -->
+
+    <!-- Example — System metrics panel (CPU / memory / IO). Include when
+         system data is available and worth a dedicated tab; otherwise fold
+         a one-line note into the Overview summary.
+    <section class="tab-panel" id="system">
+      <div class="card">
+        <h2>System pressure</h2>
+        <div class="subtitle">CPU, memory, and I/O over the window.</div>
+        <div class="chart-wrap"><canvas id="chart-system"></canvas></div>
+      </div>
+    </section>
+    -->
+    <!-- CUSTOM_PANELS_END -->
+
+    <!-- Recommendations / What to do — always the LAST tab. Priority-ordered
+         list: the most impactful action first. Each item should be
+         actionable (a concrete thing to do, not a description of the
+         problem) and tied to a specific finding from the analysis. -->
+    <section class="tab-panel" id="recommendations">
+      <div class="card prose">
+        <h2>{{RECOMMENDATIONS_HEADING}}</h2>
+        <ol class="recommendations">
+          {{RECOMMENDATIONS_HTML}}
+          <!-- Generator injects <li> entries in priority order. Each entry is
+               three parts: the action (strong), the reason it works against
+               this report's evidence, and a <span class="gain"> line giving
+               the expected improvement on a named axis. E.g.:
+          <li>
+            <strong>Add an index on <code>orders(user_id)</code>.</strong>
+            This query accounts for 40% of database time and runs a sequential
+            scan over ~4M rows on every one of its 12,000 calls (ties to
+            Finding 1); the index turns that into a handful of row lookups.
+            <span class="gain">Expected gain: most of that 40% share should
+            disappear and per-call time drop from seconds to milliseconds; the
+            cost is one more index to maintain on a write-heavy table.</span>
+          </li>
+          <li>
+            <strong>Set <code>lock_timeout</code> and
+            <code>idle_in_transaction_session_timeout</code>.</strong>
+            The blocking incident at 14:07 stalled ten workers for 3 minutes
+            (ties to Finding 2) because nothing caps how long waiters queue
+            behind an idle lock holder.
+            <span class="gain">Expected gain: a recurrence costs each waiter
+            ~3s instead of ~179s — removes almost all of the 34% of database
+            time this window spent waiting on locks.</span>
+          </li>
+          -->
+        </ol>
+      </div>
+    </section>
+
+    <footer>
+      Generated from Datasentinel data · {{GENERATED_AT}}
+    </footer>
+  </div>
+
+  <script>
+    // Tab switching
+    (function () {
+      const tabs = document.getElementById('tabs');
+      const panels = document.querySelectorAll('.tab-panel');
+      tabs.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-target]');
+        if (!btn) return;
+        tabs.querySelectorAll('button').forEach(b => b.classList.remove('active'));
+        panels.forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById(btn.dataset.target).classList.add('active');
+      });
+    })();
+
+    // Theme handling — the report is a standalone HTML file, so localStorage
+    // is safe here (unlike in Claude.ai artifacts). Default is light; the
+    // user's choice persists across reopens of the same file.
+    const THEME_STORAGE_KEY = 'datasentinel-report-theme';
+    function readStoredTheme() {
+      try { return localStorage.getItem(THEME_STORAGE_KEY); } catch { return null; }
+    }
+    function storeTheme(value) {
+      try { localStorage.setItem(THEME_STORAGE_KEY, value); } catch { /* ignore */ }
+    }
+    function applyTheme(theme) {
+      if (theme === 'dark') {
+        document.documentElement.setAttribute('data-theme', 'dark');
+      } else {
+        document.documentElement.removeAttribute('data-theme');
+      }
+      const icon = document.getElementById('theme-toggle-icon');
+      const label = document.getElementById('theme-toggle-label');
+      // Button label shows the theme the user would SWITCH TO on click
+      if (icon)  icon.textContent  = theme === 'dark' ? '☀️' : '🌙';
+      if (label) label.textContent = theme === 'dark' ? 'Light' : 'Dark';
+    }
+    // Apply stored theme before rendering charts so initial colors are right
+    let currentTheme = readStoredTheme() === 'dark' ? 'dark' : 'light';
+    applyTheme(currentTheme);
+
+    // Read a CSS variable from :root at call time — this picks up the
+    // current theme's value rather than baking in a dark/light hex.
+    function cssVar(name) {
+      return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    }
+    function hexWithAlpha(hex, alpha) {
+      // Convert #rgb or #rrggbb to rgba(..., alpha). Falls back to the input
+      // if parsing fails (e.g. already an rgb/rgba string).
+      const m3 = /^#([0-9a-f])([0-9a-f])([0-9a-f])$/i.exec(hex);
+      const m6 = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex);
+      if (m3) {
+        const r = parseInt(m3[1] + m3[1], 16);
+        const g = parseInt(m3[2] + m3[2], 16);
+        const b = parseInt(m3[3] + m3[3], 16);
+        return `rgba(${r},${g},${b},${alpha})`;
+      }
+      if (m6) {
+        const r = parseInt(m6[1], 16);
+        const g = parseInt(m6[2], 16);
+        const b = parseInt(m6[3], 16);
+        return `rgba(${r},${g},${b},${alpha})`;
+      }
+      return hex;
+    }
+
+    function applyChartDefaults() {
+      Chart.defaults.color = cssVar('--muted');
+      Chart.defaults.borderColor = cssVar('--border');
+      Chart.defaults.font.family = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+    }
+    applyChartDefaults();
+
+    // CHART_DATA is injected by the generator. Each key is optional — only
+    // include charts that have data. The blocks below render defensively.
+    const CHART_DATA = {{CHART_DATA_JSON}};
+
+    // Track chart instances so theme switching can destroy+recreate them.
+    const charts = {};
+
+    // Optional per-dataset fields, all set by the generator (see assets/README.md
+    // -> "Units, value labels and log scales"):
+    //   unit         axis title + tooltip suffix, e.g. "GB", "ms"
+    //   log          true -> logarithmic value axis, for a series whose shared
+    //                unit would print a nonzero value as 0.00 (falls back to
+    //                linear when a value is <= 0)
+    //   valueLabels  one preformatted string per bar ("2 TB", "1 GB"), drawn at
+    //                the bar end and shown in the tooltip, so a bar that is tiny
+    //                next to the largest one is still read from its label
+    function valueAxis(dataset) {
+      // A log axis cannot place zero. A measured zero in the series is
+      // legitimate data, so fall back to a linear axis and let the value
+      // labels carry the reading (assets/README.md -> `log`).
+      // a session series is never logarithmic: its axis ticks in whole sessions
+      const canLog = dataset.log && dataset.unit !== 'AAS'
+        && Array.isArray(dataset.values)
+        && dataset.values.every(v => typeof v === 'number' && v > 0);
+      const axis = canLog
+        ? { type: 'logarithmic' }
+        : { beginAtZero: true };
+      if (dataset.unit) axis.title = { display: true, text: dataset.unit };
+      // a session count is a whole number, so its axis never ticks at 0.5
+      if (dataset.unit === 'AAS') axis.ticks = { precision: 0 };
+      return axis;
+    }
+
+    // Precision rules from references/communication-style-core.md ->
+    // "Units and precision", by unit:
+    //   general      up to two decimals below 10, one from 10 to 100, none
+    //                from 100 up
+    //   %            at most one decimal; a value just under 100 keeps the
+    //                decimals that separate it from 100 (99.99, not 100)
+    //   durations    (µs, ms, s, min, h) one decimal below 10, none from 10 up
+    //   AAS          a whole number; a nonzero value below 0.5 reads "< 1"
+    // Trailing zeros are dropped, and a nonzero value never prints as 0 (two
+    // significant digits instead). Tooltips show this, never the raw
+    // conversion result the generator may have left in `values`.
+    const DURATION_UNITS = ['µs', 'us', 'ms', 's', 'min', 'h'];
+    function fmtNumber(v, unit) {
+      if (typeof v !== 'number' || !isFinite(v)) return String(v);
+      const a = Math.abs(v);
+      let out;
+      if (unit === 'AAS') {
+        // sessions: no decimals ("Session counts"), never a false zero
+        return v !== 0 && Math.round(a) === 0 ? '< 1' : String(Math.round(v));
+      }
+      if (unit === '%') {
+        // one decimal, except a nonzero share below 0.1% keeps two (0.05%)
+        out = a < 0.1 ? v.toFixed(2) : v.toFixed(1);
+        // a value under 100 keeps adding decimals until it no longer reads as
+        // 100. A double just under 100 differs from it by ~1.4e-14, so 20
+        // decimals cover every representable value; past that, v IS 100.
+        for (let d = 2; v < 100 && Number(out) >= 100 && d <= 20; d++) out = v.toFixed(d);
+      } else if (DURATION_UNITS.includes(unit)) {
+        out = a >= 10 ? v.toFixed(0) : v.toFixed(1);
+      } else if (a >= 100) {
+        out = v.toFixed(0);
+      } else if (a >= 10) {
+        out = v.toFixed(1);
+      } else {
+        out = v.toFixed(2);
+      }
+      if (v !== 0 && Number(out) === 0) out = v.toPrecision(2);
+      return String(Number(out));
+    }
+
+    function tooltipLabel(dataset) {
+      return {
+        callbacks: {
+          label(ctx) {
+            if (dataset.valueLabels && dataset.valueLabels[ctx.dataIndex] != null) {
+              return dataset.valueLabels[ctx.dataIndex];
+            }
+            const v = ctx.parsed[ctx.chart.config.options.indexAxis === 'y' ? 'x' : 'y'];
+            return dataset.unit ? `${fmtNumber(v, dataset.unit)} ${dataset.unit}` : fmtNumber(v);
+          }
+        }
+      };
+    }
+
+    // Draws dataset.valueLabels at the end of each bar. Inline so the report
+    // stays a single file with no plugin dependency beyond Chart.js itself.
+    const barValueLabels = {
+      id: 'barValueLabels',
+      afterDatasetsDraw(chart) {
+        const labels = chart.config.options.valueLabels;
+        if (!labels) return;
+        const ctx = chart.ctx;
+        const meta = chart.getDatasetMeta(0);
+        const horizontal = chart.config.options.indexAxis === 'y';
+        ctx.save();
+        ctx.fillStyle = cssVar('--muted');
+        ctx.font = `11px ${Chart.defaults.font.family}`;
+        meta.data.forEach((bar, i) => {
+          const text = labels[i];
+          if (text == null) return;
+          if (horizontal) {
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(text, bar.x + 4, bar.y);
+          } else {
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'bottom';
+            ctx.fillText(text, bar.x, bar.y - 4);
+          }
+        });
+        ctx.restore();
+      }
+    };
+
+    function renderLine(canvasId, dataset, label) {
+      const el = document.getElementById(canvasId);
+      if (!el || !dataset) return;
+      if (charts[canvasId]) charts[canvasId].destroy();
+      // A line series has no per-point labels, so when a measured zero forces
+      // the log axis back to linear the generator must add the series table
+      // beside the chart (assets/README.md -> `log`, line series).
+      if (dataset.log && Array.isArray(dataset.values) && dataset.values.some(v => !(v > 0))) {
+        console.warn(`${canvasId}: log axis requested but the series holds a zero — drawn linear; the panel needs the series table`);
+      }
+      const accent = cssVar('--accent');
+      const fillAlpha = parseFloat(cssVar('--chart-fill-alpha')) || 0.15;
+      charts[canvasId] = new Chart(el, {
+        type: 'line',
+        data: {
+          labels: dataset.labels,
+          datasets: [{
+            label: label,
+            data: dataset.values,
+            borderColor: accent,
+            backgroundColor: hexWithAlpha(accent, fillAlpha),
+            fill: true,
+            tension: 0.3,
+            pointRadius: 2,
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false }, tooltip: tooltipLabel(dataset) },
+          scales: { y: valueAxis(dataset) }
+        }
+      });
+    }
+
+    function renderBar(canvasId, dataset, opts = {}) {
+      const el = document.getElementById(canvasId);
+      if (!el || !dataset) return;
+      if (charts[canvasId]) charts[canvasId].destroy();
+      // Colour precedence: per-bar wait-class CSS vars (themed, re-resolved on
+      // toggle) > explicit hex array > single accent. For wait-class breakdowns
+      // the generator passes `colorVars` (e.g. ['--wait-cpu','--wait-io',…]) so
+      // the categorical palette survives a light/dark switch — see SKILL.md 4a.
+      const barColors = dataset.colorVars
+        ? dataset.colorVars.map(cssVar)
+        : (dataset.colors || cssVar('--accent-2'));
+      charts[canvasId] = new Chart(el, {
+        type: 'bar',
+        data: {
+          labels: dataset.labels,
+          datasets: [{
+            data: dataset.values,
+            backgroundColor: barColors,
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          indexAxis: opts.horizontal ? 'y' : 'x',
+          valueLabels: dataset.valueLabels,
+          // Room for the value label drawn past the longest bar.
+          layout: dataset.valueLabels
+            ? { padding: opts.horizontal ? { right: 56 } : { top: 20 } }
+            : {},
+          plugins: { legend: { display: false }, tooltip: tooltipLabel(dataset) },
+          scales: opts.horizontal
+            ? { x: valueAxis(dataset), y: {} }
+            : { x: {}, y: valueAxis(dataset) }
+        },
+        plugins: [barValueLabels]
+      });
+    }
+
+    function renderMultiLine(canvasId, datasets, labels, defaultUnit) {
+      const el = document.getElementById(canvasId);
+      if (!el || !datasets) return;
+      if (charts[canvasId]) charts[canvasId].destroy();
+      const palette = [cssVar('--accent'), cssVar('--ok'), cssVar('--warn'), cssVar('--crit')];
+      // Each series carries its own unit (falling back to the parent's). One
+      // value axis per distinct unit: the first on the left (`y`), the second
+      // on the right (`y1`), so CPU % and disk MB/s never share a scale or a
+      // title. A third unit cannot be drawn honestly on one chart — the
+      // generator must split it (assets/README.md); it is mapped to `y1` here
+      // only so the report still renders, and flagged in the console.
+      const unitOf = d => d.unit || defaultUnit || '';
+      const units = [];
+      datasets.forEach(d => { const u = unitOf(d); if (!units.includes(u)) units.push(u); });
+      if (units.length > 2) console.warn(`${canvasId}: ${units.length} units on one chart — split it`);
+      const axisFor = d => units.indexOf(unitOf(d)) === 0 ? 'y' : 'y1';
+      // Each axis is built from the series that share its unit, so a series'
+      // `log` request is honoured (and the measured-zero fallback applies to
+      // every value on that axis, not just the first series).
+      const axisSpec = (u) => {
+        const own = datasets.filter(d => unitOf(d) === u);
+        const values = own.flatMap(d => Array.isArray(d.values) ? d.values : []);
+        const log = own.some(d => d.log);
+        if (log && values.some(v => !(v > 0))) {
+          console.warn(`${canvasId}: log axis requested for ${u || 'the series'} but a value is zero — drawn linear; the panel needs the series table`);
+        }
+        return valueAxis({ unit: u, log, values });
+      };
+      const scales = { y: Object.assign(axisSpec(units[0]), { position: 'left' }) };
+      if (units.length > 1) {
+        scales.y1 = Object.assign(axisSpec(units[1]),
+          { position: 'right', grid: { drawOnChartArea: false } });
+      }
+      charts[canvasId] = new Chart(el, {
+        type: 'line',
+        data: {
+          labels: labels,
+          datasets: datasets.map((d, i) => ({
+            label: d.label,
+            data: d.values,
+            yAxisID: axisFor(d),
+            borderColor: palette[i % palette.length],
+            backgroundColor: hexWithAlpha(palette[i % palette.length], 0.13),
+            tension: 0.3,
+            pointRadius: 0,
+          }))
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: 'top' },
+            tooltip: {
+              callbacks: {
+                label(ctx) {
+                  const u = unitOf(datasets[ctx.datasetIndex]);
+                  return `${ctx.dataset.label}: ${fmtNumber(ctx.parsed.y, u)}${u ? ' ' + u : ''}`;
+                }
+              }
+            }
+          },
+          scales
+        }
+      });
+    }
+
+    function renderAllCharts() {
+      if (CHART_DATA.aas)         renderLine('chart-aas', CHART_DATA.aas, 'Avg active sessions');
+      if (CHART_DATA.waits)       renderBar('chart-waits', CHART_DATA.waits, { horizontal: true });
+      if (CHART_DATA.topQueries)  renderBar('chart-top-queries', CHART_DATA.topQueries, { horizontal: true });
+      if (CHART_DATA.system)      renderMultiLine('chart-system', CHART_DATA.system.series, CHART_DATA.system.labels, CHART_DATA.system.unit);
+    }
+    renderAllCharts();
+
+    // Wire up the theme toggle. On click, flip the theme, persist, and
+    // re-render charts so their colors pick up the new palette.
+    (function setupThemeToggle() {
+      const btn = document.getElementById('theme-toggle');
+      if (!btn) return;
+      btn.addEventListener('click', () => {
+        currentTheme = currentTheme === 'dark' ? 'light' : 'dark';
+        applyTheme(currentTheme);
+        storeTheme(currentTheme);
+        applyChartDefaults();
+        renderAllCharts();
+      });
+    })();
+  </script>
+</body>
+</html>

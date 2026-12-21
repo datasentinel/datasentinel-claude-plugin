@@ -1,0 +1,14 @@
+{
+  "name": "datasentinel",
+  "description": "Datasentinel plugins for Claude",
+  "owner": {
+    "name": "Datasentinel"
+  },
+  "plugins": [
+    {
+      "name": "datasentinel",
+      "source": "./",
+      "description": "Investigate PostgreSQL performance with Claude on Datasentinel's public demo: 25 monitored instances, no account needed. Then connect your own Datasentinel platform."
+    }
+  ]
+}
