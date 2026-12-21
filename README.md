@@ -95,9 +95,13 @@ Restart Claude Code afterwards. To keep the plugin installed but turned off, run
 
 ## Privacy and support
 
-The plugin adds one connection, to `demo.datasentinel.io`. Claude sends it the parameters of each request,
-such as an instance name, a time period or a query to explain, and receives monitoring data in return. This
-connection reaches only the demo, never your databases.
+The plugin adds two connections. Neither of them reaches your databases.
+
+- **Demo platform**, `demo.datasentinel.io`: Claude sends the parameters of each request, such as an instance
+  name, a time period or a query to explain, and receives monitoring data in return.
+- **Datasentinel documentation**, `docs.datasentinel.io`, hosted by GitBook: Claude sends a search or a question
+  about the product, and receives pages of the public documentation. No sign-in is needed. One of its tools can
+  send feedback about the documentation to Datasentinel.
 
 HTML reports are saved on your computer and load the Chart.js library from `cdn.jsdelivr.net` when you open them.
 
@@ -109,7 +113,7 @@ HTML reports are saved on your computer and load the Chart.js library from `cdn.
 ```text
 .claude-plugin/plugin.json        plugin manifest
 .claude-plugin/marketplace.json   lets this repository be added as a marketplace
-.mcp.json                         connection to the demo platform
+.mcp.json                         connections to the demo platform and the documentation
 skills/datasentinel/              the Datasentinel skill
 scripts/sync_skill.sh             refreshes the skill (Datasentinel maintainers)
 SKILL_SOURCE                      release of the skill included here

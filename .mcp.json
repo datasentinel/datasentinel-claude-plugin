@@ -3,6 +3,10 @@
     "datasentinel-demo": {
       "type": "http",
       "url": "https://demo.datasentinel.io/mcp"
+    },
+    "docs-datasentinel": {
+      "type": "http",
+      "url": "https://docs.datasentinel.io/manual/~gitbook/mcp"
     }
   }
 }
