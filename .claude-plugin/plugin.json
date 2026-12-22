@@ -10,7 +10,7 @@
   "homepage": "https://www.datasentinel.io",
   "privacyPolicyUrl": "https://www.datasentinel.io/privacy-policy",
   "supportUrl": "https://www.datasentinel.io/contact",
-  "repository": "https://github.com/datasentinel/datasentinel-claude-plugin",
+  "repository": "https://github.com/datasentinel/datasentinel-ai-plugin",
   "license": "Apache-2.0",
   "keywords": ["postgresql", "monitoring", "performance", "database", "datasentinel","postgres","database monitoring","observability","database observability"],
   "categories": ["Database", "Monitoring","Observability"]
