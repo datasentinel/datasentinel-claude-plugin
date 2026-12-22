@@ -1,0 +1,13 @@
+{
+  "name": "datasentinel",
+  "version": "1.0.0",
+  "description": "Find out why your PostgreSQL databases are slow, and what to fix. Explore 25 monitored instances on Datasentinel's public demo, no account needed, then use your AI assistant on your own databases with a free 60-day trial.",
+  "mcpServers": {
+    "datasentinel-demo": {
+      "httpUrl": "https://demo.datasentinel.io/mcp"
+    },
+    "docs-datasentinel": {
+      "httpUrl": "https://docs.datasentinel.io/manual/~gitbook/mcp"
+    }
+  }
+}
