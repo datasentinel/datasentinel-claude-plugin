@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "datasentinel-demo": {
+      "serverUrl": "https://demo.datasentinel.io/mcp"
+    },
+    "docs-datasentinel": {
+      "serverUrl": "https://docs.datasentinel.io/manual/~gitbook/mcp"
+    }
+  }
+}

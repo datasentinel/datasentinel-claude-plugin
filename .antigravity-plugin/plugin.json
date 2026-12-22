@@ -1,0 +1,21 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "datasentinel",
+  "displayName": "Datasentinel",
+  "version": "1.0.0",
+  "description": "Find out why your PostgreSQL databases are slow and what to fix, on Datasentinel's public demo, then on your own databases with a free 60-day trial.",
+  "logo": ".claude-plugin/icon.png",
+  "suggestedPrompts": [
+    "Which instance is under the most pressure right now, and why?",
+    "What were the slowest queries on pg-sales-0616 today? Explain the worst plan.",
+    "What was blocked on pg-sales-0616 yesterday between 08:00 and 11:00? Who was the root blocker?"
+  ],
+  "author": {
+    "name": "Datasentinel",
+    "url": "https://www.datasentinel.io"
+  },
+  "homepage": "https://www.datasentinel.io",
+  "repository": "https://github.com/datasentinel/datasentinel-claude-plugin",
+  "license": "Apache-2.0",
+  "keywords": ["postgresql", "postgres", "monitoring", "performance", "database", "observability", "datasentinel"]
+}
