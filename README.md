@@ -113,6 +113,7 @@ HTML reports are saved on your computer and load the Chart.js library from `cdn.
 ```text
 .claude-plugin/plugin.json        plugin manifest
 .claude-plugin/marketplace.json   lets this repository be added as a marketplace
+.cursor-plugin/plugin.json        the same plugin for Cursor
 .mcp.json                         connections to the demo platform and the documentation
 skills/datasentinel/              the Datasentinel skill
 scripts/sync_skill.sh             refreshes the skill (Datasentinel maintainers)

@@ -1,0 +1,22 @@
+{
+  "name": "datasentinel",
+  "version": "1.0.0",
+  "description": "Find out why your PostgreSQL databases are slow, and what to fix. Explore 25 monitored instances on Datasentinel's public demo, no account needed, then use your AI assistant on your own databases with a free 60-day trial.",
+  "author": {
+    "name": "Datasentinel"
+  },
+  "homepage": "https://www.datasentinel.io",
+  "repository": "https://github.com/datasentinel/datasentinel-claude-plugin",
+  "license": "Apache-2.0",
+  "keywords": ["postgresql", "postgres", "monitoring", "performance", "database", "observability", "datasentinel"],
+  "logo": ".claude-plugin/icon.png",
+  "skills": "./skills/",
+  "mcpServers": {
+    "datasentinel-demo": {
+      "url": "https://demo.datasentinel.io/mcp"
+    },
+    "docs-datasentinel": {
+      "url": "https://docs.datasentinel.io/manual/~gitbook/mcp"
+    }
+  }
+}
